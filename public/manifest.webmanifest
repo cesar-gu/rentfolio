@@ -1,0 +1,16 @@
+{
+  "name": "Rentfolio · Calculadora de rentabilidad inmobiliaria",
+  "short_name": "Rentfolio",
+  "description": "Calcula la rentabilidad bruta, neta, cashflow y ROCE de tu inversión inmobiliaria.",
+  "lang": "es",
+  "start_url": "/rentfolio/",
+  "scope": "/rentfolio/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#059669",
+  "icons": [
+    { "src": "/rentfolio/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/rentfolio/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/rentfolio/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

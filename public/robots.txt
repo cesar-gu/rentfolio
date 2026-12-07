@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cesar-gu.github.io/rentfolio/sitemap-index.xml

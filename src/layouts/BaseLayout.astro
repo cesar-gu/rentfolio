@@ -1,0 +1,156 @@
+---
+import '@/styles/global.css';
+import interWoff2 from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import { ClientRouter } from 'astro:transitions';
+import Footer from '@/components/astro/Footer.astro';
+import Header from '@/components/astro/Header.astro';
+import JsonLd from '@/components/astro/JsonLd.astro';
+import Seo, { type SeoProps } from '@/components/astro/Seo.astro';
+import { SITE, SOCIAL_LINKS, withBase } from '@/lib/site';
+import { THEME_STORAGE_KEY } from '@/lib/theme';
+
+interface Breadcrumb {
+  name: string;
+  path: string;
+}
+
+interface Props extends SeoProps {
+  breadcrumbs?: Breadcrumb[];
+  structuredData?: Record<string, unknown>[];
+}
+
+const { breadcrumbs = [], structuredData = [], ...seo } = Astro.props;
+
+const siteUrl = new URL(withBase('/'), Astro.site).href;
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+
+const author = {
+  '@type': 'Person',
+  '@id': `${siteUrl}#author`,
+  name: SITE.author,
+  url: SITE.authorUrl,
+  sameAs: SOCIAL_LINKS.filter((link) => link.href.startsWith('http')).map((link) => link.href),
+};
+
+const website = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${siteUrl}#website`,
+  name: SITE.name,
+  alternateName: SITE.title,
+  url: siteUrl,
+  inLanguage: SITE.lang,
+  description: SITE.description,
+  image: new URL(withBase('/og-image.png'), Astro.site).href,
+  author,
+  publisher: { '@id': `${siteUrl}#author` },
+};
+
+const webPage = seo.noindex
+  ? null
+  : {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      '@id': `${pageUrl}#webpage`,
+      url: pageUrl,
+      name: seo.title,
+      description: seo.description,
+      inLanguage: SITE.lang,
+      isPartOf: { '@id': `${siteUrl}#website` },
+      ...(breadcrumbs.length > 0 ? { breadcrumb: { '@id': `${pageUrl}#breadcrumb` } } : {}),
+    };
+
+const breadcrumbList =
+  breadcrumbs.length > 0
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        '@id': `${pageUrl}#breadcrumb`,
+        itemListElement: [{ name: 'Inicio', path: '/' }, ...breadcrumbs].map((crumb, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: crumb.name,
+          item: new URL(withBase(crumb.path), Astro.site).href,
+        })),
+      }
+    : null;
+
+const jsonLd = [
+  website,
+  ...(webPage ? [webPage] : []),
+  ...(breadcrumbList ? [breadcrumbList] : []),
+  ...structuredData,
+];
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <script is:inline define:vars={{ key: THEME_STORAGE_KEY }}>
+      // Apply the theme before painting to avoid flashes (FOUC).
+      const applyStoredTheme = () => {
+        let stored = null;
+        try {
+          stored = localStorage.getItem(key);
+        } catch {
+          // Storage unavailable: fall back to the system preference.
+        }
+        const dark = stored
+          ? stored === 'dark'
+          : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.classList.add('js');
+      };
+      applyStoredTheme();
+      document.addEventListener('astro:after-swap', applyStoredTheme);
+    </script>
+    <link rel="preload" href={interWoff2} as="font" type="font/woff2" crossorigin />
+    <Seo {...seo} />
+    <JsonLd data={jsonLd} />
+    <ClientRouter />
+  </head>
+  <body class="flex min-h-screen flex-col font-sans">
+    <div
+      class="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[520px] bg-[radial-gradient(60%_60%_at_50%_0%,var(--color-emerald-100),transparent)] opacity-70 dark:bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_oklab,var(--color-emerald-900)_45%,transparent),transparent)]"
+      aria-hidden="true"
+    ></div>
+    <Header />
+    <!-- overflow-x-clip: decorative glows must not cause horizontal scroll on small screens. -->
+    <main id="main" class="flex-1 overflow-x-clip">
+      <slot />
+    </main>
+    <Footer />
+
+    <script>
+      // Reveal-on-scroll animation for elements with [data-reveal].
+      function setupReveal(): void {
+        const elements = document.querySelectorAll<HTMLElement>('[data-reveal]:not(.is-visible)');
+        if (!('IntersectionObserver' in window)) {
+          elements.forEach((element) => element.classList.add('is-visible'));
+          return;
+        }
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          },
+          { rootMargin: '0px 0px -10% 0px', threshold: 0.1 },
+        );
+        elements.forEach((element) => observer.observe(element));
+      }
+
+      document.addEventListener('astro:page-load', () => {
+        setupReveal();
+        document
+          .querySelectorAll('details[data-mobile-menu]')
+          .forEach((menu) => menu.removeAttribute('open'));
+      });
+    </script>
+  </body>
+</html>
