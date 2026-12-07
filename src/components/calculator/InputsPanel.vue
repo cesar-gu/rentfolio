@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { MAX_TERM_YEARS, REGIONS } from '@/domain';
+import { DEFAULT_CONSTRUCTION_PERCENT, MAX_TERM_YEARS, REGIONS } from '@/domain';
 import { FIELD_LABELS } from '@/application/fieldLabels';
 import { formatCurrency, formatPercent, toEditableString } from '@/application/formatters';
 import FormSection from '../form/FormSection.vue';
@@ -17,6 +17,7 @@ const {
   visibleErrors: errors,
   touch,
   selectedRegion,
+  residenceRegion,
   financed,
   annualRent,
   rentShareAnnual,
@@ -42,11 +43,30 @@ const itpHint = computed(() => {
   return region.note ? `${base} ${region.note}` : base;
 });
 
-const salaryHint = computed(() =>
-  draft.grossSalary === null
-    ? `Opcional. Déjalo vacío si no tienes salario: se aplicará el tipo mínimo de IRPF (${formatPercent(marginalRate.value)}).`
-    : `Tipo marginal estimado de IRPF: ${formatPercent(marginalRate.value)}.`,
+const residencePlaceholder = computed(() =>
+  selectedRegion.value
+    ? `Igual que la vivienda (${selectedRegion.value.name})`
+    : 'Igual que la vivienda',
 );
+
+const residenceHint = computed(() => {
+  const base = 'Donde vives y presentas la declaración de la renta: fija la escala de IRPF.';
+  const note = residenceRegion.value?.irpfNote;
+  return note ? `${base} ${note}` : base;
+});
+
+const salaryHint = computed(() => {
+  const rate = marginalRate.value;
+  const regionHint = 'Selecciona la comunidad autónoma para estimar tu tipo marginal de IRPF.';
+  if (draft.grossSalary === null) {
+    const base = 'Opcional. Déjalo vacío si no tienes salario.';
+    return rate === null
+      ? `${base} ${regionHint}`
+      : `${base} Tipo marginal sin salario: ${formatPercent(rate)}.`;
+  }
+  if (rate === null) return regionHint;
+  return `Tipo marginal estimado sobre la base liquidable aproximada de tu salario: ${formatPercent(rate)}. El alquiler puede hacerte subir de tramo.`;
+});
 </script>
 
 <template>
@@ -260,6 +280,17 @@ const salaryHint = computed(() =>
         :error="errors.ibi"
         @blur="touch('ibi')"
       />
+      <NumberField
+        id="constructionPercent"
+        v-model="draft.constructionPercent"
+        :label="L.constructionPercent"
+        suffix="%"
+        :placeholder="toEditableString(DEFAULT_CONSTRUCTION_PERCENT)"
+        :hint="`Valor catastral de la construcción ÷ valor catastral total, según tu recibo del IBI. Se usa para la amortización fiscal; si lo dejas vacío se aplica un ${toEditableString(DEFAULT_CONSTRUCTION_PERCENT)} %.`"
+        :error="errors.constructionPercent"
+        class="sm:col-span-2"
+        @blur="touch('constructionPercent')"
+      />
       <RentShareField
         id="vacancy"
         v-model="draft.vacancy"
@@ -290,6 +321,18 @@ const salaryHint = computed(() =>
         :error="errors.grossSalary"
         class="sm:col-span-2"
         @blur="touch('grossSalary')"
+      />
+      <SelectField
+        id="residenceRegion"
+        v-model="draft.residenceRegion"
+        :label="L.residenceRegion"
+        :placeholder="residencePlaceholder"
+        placeholder-selectable
+        :options="regionOptions"
+        :hint="residenceHint"
+        :error="errors.residenceRegion"
+        class="sm:col-span-2"
+        @blur="touch('residenceRegion')"
       />
     </FormSection>
 

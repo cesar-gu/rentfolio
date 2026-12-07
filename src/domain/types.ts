@@ -49,8 +49,10 @@ export interface Region {
   name: string;
   /** General ITP rate for second-hand homes (fraction). */
   itpRate: number;
-  /** Optional note shown to the user (brackets, allowances...). */
+  /** Optional ITP note shown to the user (brackets, allowances...). */
   note?: string;
+  /** Optional note about how the IRPF of residents is approximated. */
+  irpfNote?: string;
 }
 
 export interface PropertyInput {
@@ -62,6 +64,11 @@ export interface PropertyInput {
   registryFees: number;
   renovation: number;
   agencyFee: number;
+  /**
+   * Share of the cadastral value that corresponds to the building (from the IBI receipt).
+   * When `null`, the default share of the tax rules is used.
+   */
+  constructionShare: number | null;
 }
 
 export interface MortgageCostsInput {
@@ -87,6 +94,11 @@ export interface AnnualExpensesInput {
 
 export interface IncomeInput {
   grossAnnualSalary: number;
+  /**
+   * Autonomous community where the taxpayer lives: it sets the IRPF scale, which may differ from
+   * the region of the property (the one used for the ITP).
+   */
+  residenceRegion: RegionId;
 }
 
 export interface FinancingInput {
@@ -158,16 +170,36 @@ export interface AnnualExpenses {
 
 export interface TaxEstimate {
   profitBeforeTax: number;
-  marginalRate: number;
+  /** Building share applied to the depreciation (IBI receipt or default). */
+  constructionShare: number;
+  /** Annual tax depreciation of the building, purchase costs and renovation. */
   depreciation: number;
-  taxableBase: number;
+  /** Mortgage set-up costs deducted this year (spread over the loan term). */
+  financingCostsDeduction: number;
+  /**
+   * Net rental income added to the taxable base: after the residential rental reduction when
+   * positive; a negative value lowers the tax on the salary.
+   */
+  netRentalIncome: number;
+  /** Approximate general taxable base from the salary alone. */
+  workTaxableBase: number;
+  /** Marginal IRPF rate (state + regional) once the rental income is added. */
+  marginalRate: number;
+  /** Extra IRPF caused by the rental income (negative when a rental loss lowers the IRPF). */
   taxes: number;
   profitAfterTax: number;
 }
 
 export interface ScenarioMetrics {
   grossYield: number;
+  /**
+   * Operating income (no financing costs, no taxes) / property total (price + purchase costs,
+   * without mortgage costs): the yield of the property regardless of how it is financed.
+   */
   netYield: number;
+  /** Annual rent minus operating expenses, before financing costs and taxes. */
+  operatingIncome: number;
+  tax: TaxEstimate;
   annualCashflow: number;
   monthlyCashflow: number;
   /** `null` when no own capital is invested (division by zero). */
@@ -180,6 +212,5 @@ export interface RentabilityResult {
   purchase: PurchaseCosts;
   mortgage: MortgageSummary;
   expenses: AnnualExpenses;
-  tax: TaxEstimate;
   scenarios: Record<ScenarioId, ScenarioMetrics>;
 }

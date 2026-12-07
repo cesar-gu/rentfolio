@@ -1,16 +1,18 @@
 import { AnnualExpensesCalculator } from './calculators/AnnualExpensesCalculator';
+import type { IrpfRegimeProvider } from './calculators/irpf/IrpfRegime';
 import { MortgageCalculator } from './calculators/MortgageCalculator';
 import { ProfitabilityCalculator } from './calculators/ProfitabilityCalculator';
+import { SCENARIO_IDS } from './calculators/scenarios';
 import { PurchaseCostCalculator } from './calculators/PurchaseCostCalculator';
 import { TaxCalculator } from './calculators/TaxCalculator';
 import { DEFAULT_TAX_RULES, type TaxRules } from './config/taxRules';
+import { DEFAULT_WORK_INCOME_RULES } from './config/workIncomeRules';
 import {
-  BracketIrpfProvider,
+  RegionalIrpfRegimeProvider,
   RegionTableItpProvider,
-  type IrpfRateProvider,
   type ItpRateProvider,
 } from './providers';
-import type { RentabilityInput, RentabilityResult } from './types';
+import type { RentabilityInput, RentabilityResult, ScenarioId, ScenarioMetrics } from './types';
 
 export interface RentabilityServiceDeps {
   purchase: PurchaseCostCalculator;
@@ -36,21 +38,27 @@ export class RentabilityService {
       input.expenses,
       mortgage.firstYearInterest,
     );
-    const tax = this.deps.tax.calculate(
-      expenses.annualRent - expenses.total,
-      input.income.grossAnnualSalary,
-      input.property,
-      purchase,
-    );
-    const scenarios = this.deps.profitability.calculate(purchase, expenses, tax, mortgage);
+    // Each scenario has a different profit, so its IRPF is estimated separately.
+    const scenario = (id: ScenarioId): ScenarioMetrics =>
+      this.deps.profitability.calculate(
+        purchase,
+        expenses,
+        mortgage,
+        this.deps.tax.calculate({ scenario: id, input, purchase, expenses }),
+      );
+    const scenarios = Object.fromEntries(SCENARIO_IDS.map((id) => [id, scenario(id)])) as Record<
+      ScenarioId,
+      ScenarioMetrics
+    >;
 
-    return { purchase, mortgage, expenses, tax, scenarios };
+    return { purchase, mortgage, expenses, scenarios };
   }
 }
 
 export interface RentabilityServiceOptions {
   itpProvider?: ItpRateProvider;
-  irpfProvider?: IrpfRateProvider;
+  /** Share the provider with the UI so the marginal rate it shows matches the calculation. */
+  irpfRegimes?: IrpfRegimeProvider;
   taxRules?: TaxRules;
 }
 
@@ -58,15 +66,15 @@ export interface RentabilityServiceOptions {
 export function createRentabilityService(
   options: RentabilityServiceOptions = {},
 ): RentabilityService {
-  const itpProvider = options.itpProvider ?? new RegionTableItpProvider();
-  const irpfProvider = options.irpfProvider ?? new BracketIrpfProvider();
   const taxRules = options.taxRules ?? DEFAULT_TAX_RULES;
+  const irpfRegimes =
+    options.irpfRegimes ?? new RegionalIrpfRegimeProvider(DEFAULT_WORK_INCOME_RULES, taxRules);
 
   return new RentabilityService({
-    purchase: new PurchaseCostCalculator(itpProvider),
+    purchase: new PurchaseCostCalculator(options.itpProvider ?? new RegionTableItpProvider()),
     mortgage: new MortgageCalculator(),
     expenses: new AnnualExpensesCalculator(),
-    tax: new TaxCalculator(irpfProvider, taxRules),
+    tax: new TaxCalculator(irpfRegimes, taxRules),
     profitability: new ProfitabilityCalculator(),
   });
 }

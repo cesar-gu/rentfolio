@@ -8,6 +8,8 @@ const props = defineProps<{
   label: string;
   options: readonly { value: T; label: string }[];
   placeholder?: string;
+  /** Lets the user pick the placeholder option again (an empty value is meaningful). */
+  placeholderSelectable?: boolean;
   hint?: string;
   error?: string;
   required?: boolean;
@@ -38,7 +40,9 @@ const describedBy = computed(() => {
         "
         @blur="$emit('blur')"
       >
-        <option v-if="placeholder" :value="null" disabled>{{ placeholder }}</option>
+        <option v-if="placeholder" :value="null" :disabled="!placeholderSelectable">
+          {{ placeholder }}
+        </option>
         <option v-for="option in options" :key="option.value" :value="option.value">
           {{ option.label }}
         </option>

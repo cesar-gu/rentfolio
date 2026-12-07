@@ -29,7 +29,8 @@ const eur = (value: number) => formatCurrency(value, true);
 const groups = computed<Group[]>(() => {
   const r = result.value;
   if (!r) return [];
-  const { purchase, mortgage, expenses, tax } = r;
+  const { purchase, mortgage, expenses, scenarios } = r;
+  const tax = scenarios.prudent.tax;
   const hasLoan = purchase.loanAmount > 0;
 
   return [
@@ -79,11 +80,17 @@ const groups = computed<Group[]>(() => {
         { label: 'Intereses hipoteca año 1 (deducibles)', value: eur(expenses.mortgageInterest) },
         { label: L.vacancy, value: eur(expenses.vacancy) },
         { label: 'Total gastos', value: eur(expenses.total), total: true },
+        {
+          label: 'Beneficio operativo (sin hipoteca ni impuestos)',
+          value: eur(scenarios.prudent.operatingIncome),
+          total: true,
+          negative: scenarios.prudent.operatingIncome < 0,
+        },
       ],
     },
     {
       id: 'tax',
-      title: 'Beneficio e impuestos',
+      title: 'Beneficio e impuestos (prudente)',
       icon: 'coins',
       rows: [
         {
@@ -92,15 +99,29 @@ const groups = computed<Group[]>(() => {
           total: true,
           negative: tax.profitBeforeTax < 0,
         },
-        { label: 'Tipo marginal IRPF', value: formatPercent(tax.marginalRate) },
+        { label: '% de construcción aplicado', value: formatPercent(tax.constructionShare) },
         { label: 'Amortización fiscal anual', value: eur(tax.depreciation) },
-        { label: 'Base imponible (tras reducción)', value: eur(tax.taxableBase) },
-        { label: 'Impuestos (aprox.)', value: eur(tax.taxes) },
+        { label: 'Gastos de hipoteca deducibles', value: eur(tax.financingCostsDeduction) },
+        {
+          label: 'Rendimiento neto del alquiler (tributable)',
+          value: eur(tax.netRentalIncome),
+          negative: tax.netRentalIncome < 0,
+        },
+        { label: 'Base liquidable del salario (aprox.)', value: eur(tax.workTaxableBase) },
+        { label: 'Tipo marginal IRPF', value: formatPercent(tax.marginalRate) },
+        {
+          label: tax.taxes < 0 ? 'Ahorro de IRPF (aprox.)' : 'Impuestos (aprox.)',
+          value: eur(Math.abs(tax.taxes)),
+        },
         {
           label: 'Beneficio después de impuestos',
           value: eur(tax.profitAfterTax),
           total: true,
           negative: tax.profitAfterTax < 0,
+        },
+        {
+          label: 'Impuestos escenario optimista (aprox.)',
+          value: eur(scenarios.optimistic.tax.taxes),
         },
       ],
     },
