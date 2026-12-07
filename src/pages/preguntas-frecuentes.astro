@@ -1,0 +1,70 @@
+---
+import Icon from '@/components/astro/Icon.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { FAQ } from '@/lib/content';
+import { withBase } from '@/lib/site';
+
+const faqPage = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQ.map((item) => ({
+    '@type': 'Question',
+    name: item.question,
+    acceptedAnswer: { '@type': 'Answer', text: item.answer.join(' ') },
+  })),
+};
+---
+
+<BaseLayout
+  title="Preguntas frecuentes"
+  description="Resolvemos tus dudas sobre rentabilidad bruta y neta, cashflow, ROCE, ITP, IRPF del alquiler y cómo funciona la calculadora Rentfolio."
+  breadcrumbs={[{ name: 'Preguntas frecuentes', path: '/preguntas-frecuentes/' }]}
+  structuredData={[faqPage]}
+>
+  <div class="container-page max-w-3xl pt-12 pb-8">
+    <header class="animate-fade-up text-center">
+      <span class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-lg shadow-brand-600/25">
+        <Icon name="help" size={28} />
+      </span>
+      <h1 class="mt-6 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
+        Preguntas frecuentes
+      </h1>
+      <p class="mt-4 text-lg text-slate-600 dark:text-slate-300">
+        Todo lo que necesitas saber sobre las métricas y cómo se calculan.
+      </p>
+    </header>
+
+    <div class="mt-12 flex flex-col gap-3">
+      {FAQ.map((item, index) => (
+        <details
+          class="card group overflow-hidden transition-shadow duration-300 open:shadow-md hover:shadow-md"
+          data-reveal
+          style={`--reveal-delay:${Math.min(index, 5) * 60}ms`}
+          open={index === 0}
+        >
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+            <h2 class="text-base font-semibold text-slate-900 sm:text-lg dark:text-white">
+              {item.question}
+            </h2>
+            <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition duration-300 group-open:rotate-180 group-open:bg-brand-600 group-open:text-white dark:bg-slate-800 dark:text-slate-400">
+              <Icon name="chevronDown" size={18} />
+            </span>
+          </summary>
+          <div class="space-y-3 px-5 pb-5 text-slate-600 sm:px-6 dark:text-slate-300">
+            {item.answer.map((paragraph) => (
+              <p class="leading-relaxed">{paragraph}</p>
+            ))}
+          </div>
+        </details>
+      ))}
+    </div>
+
+    <div class="card mt-12 flex flex-col items-center gap-4 p-8 text-center" data-reveal>
+      <h2 class="text-2xl font-bold text-slate-900 dark:text-white">¿Tienes ya los números?</h2>
+      <p class="text-slate-600 dark:text-slate-300">Pruébalo con tu próxima vivienda.</p>
+      <a href={withBase('/calculadora/')} class="btn-primary">
+        Ir a la calculadora <Icon name="arrowRight" size={18} />
+      </a>
+    </div>
+  </div>
+</BaseLayout>

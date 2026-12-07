@@ -1,0 +1,40 @@
+---
+import Icon from './Icon.astro';
+---
+
+<button
+  type="button"
+  class="btn-ghost size-10 rounded-xl p-0"
+  data-theme-toggle
+  aria-label="Cambiar a modo oscuro"
+  title="Cambiar tema"
+>
+  <span class="dark:hidden">
+    <Icon name="moon" />
+  </span>
+  <span class="hidden dark:inline">
+    <Icon name="sun" />
+  </span>
+</button>
+
+<script>
+  import { applyTheme, currentTheme, nextTheme } from '@/lib/theme';
+
+  function bind(): void {
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((button) => {
+      const updateLabel = () => {
+        button.setAttribute(
+          'aria-label',
+          currentTheme() === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro',
+        );
+      };
+      updateLabel();
+      button.onclick = () => {
+        applyTheme(nextTheme(currentTheme()), true);
+        updateLabel();
+      };
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

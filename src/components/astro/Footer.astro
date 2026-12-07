@@ -1,0 +1,67 @@
+---
+import { NEW_TAB_HINT, SITE, SOCIAL_LINKS, withBase } from '@/lib/site';
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-24 border-t border-slate-200 bg-white/60 dark:border-slate-800 dark:bg-slate-900/40">
+  <div class="container-page grid gap-10 py-12 md:grid-cols-[2fr_1fr]">
+    <div>
+      <a href={withBase('/')} class="inline-flex items-center gap-2 rounded-lg">
+        <Logo size={28} gradientId="logo-gradient-footer" />
+        <span class="text-lg font-bold text-slate-900 dark:text-white">{SITE.name}</span>
+      </a>
+      <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">{SITE.tagline}</p>
+    </div>
+
+    <div class="md:text-right">
+      <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Conecta conmigo</h2>
+      <ul class="mt-3 flex flex-wrap gap-2 md:justify-end">
+        {SOCIAL_LINKS.map((link) => (
+          <li>
+            <a
+              href={link.href}
+              aria-label={
+                link.href.startsWith('mailto:') ? link.label : `${link.label} ${NEW_TAB_HINT}`
+              }
+              title={link.label}
+              target={link.href.startsWith('mailto:') ? undefined : '_blank'}
+              rel="noopener me"
+              class="flex size-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:-translate-y-0.5 hover:border-brand-400 hover:text-brand-600 dark:border-slate-700 dark:text-slate-400 dark:hover:border-brand-500 dark:hover:text-brand-400"
+            >
+              <Icon name={link.icon} size={18} />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Aviso legal</h2>
+      <p class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+        {SITE.disclaimer}
+      </p>
+    </div>
+  </div>
+  <div class="border-t border-slate-200 dark:border-slate-800">
+    <div class="container-page flex flex-col items-center justify-between gap-2 py-6 text-xs text-slate-500 sm:flex-row dark:text-slate-400">
+      <p>
+        © {year} {SITE.name}. Todos los derechos reservados.
+      </p>
+      <p>
+        Hecho por{' '}
+        <a
+          href={SITE.authorUrl}
+          class="text-author-gradient transition hover:opacity-80"
+          rel="author noopener"
+          target="_blank"
+        >
+          {SITE.author}
+          <span class="sr-only">{NEW_TAB_HINT}</span>
+        </a>
+      </p>
+    </div>
+  </div>
+</footer>
