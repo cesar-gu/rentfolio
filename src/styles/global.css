@@ -76,6 +76,16 @@
     color-scheme: dark;
   }
 
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Safe areas (notch, rounded corners) when the viewport covers the whole screen (iOS). */
+  body {
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
+  }
+
   ::selection {
     @apply bg-brand-200 text-brand-950;
   }

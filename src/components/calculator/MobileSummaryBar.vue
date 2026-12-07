@@ -32,7 +32,7 @@ onBeforeUnmount(() => observer?.disconnect());
   >
     <div
       v-if="result && !resultsVisible"
-      class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 px-4 py-3 shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.25)] backdrop-blur-md lg:hidden dark:border-slate-800 dark:bg-slate-900/90"
+      class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.25)] backdrop-blur-md lg:hidden dark:border-slate-800 dark:bg-slate-900/90"
     >
       <div class="mx-auto flex max-w-xl items-center justify-between gap-3">
         <dl class="flex gap-5 text-sm">

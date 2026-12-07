@@ -6,7 +6,7 @@ import Logo from './Logo.astro';
 const year = new Date().getFullYear();
 ---
 
-<footer class="mt-24 border-t border-slate-200 bg-white/60 dark:border-slate-800 dark:bg-slate-900/40">
+<footer class="mt-24 border-t pb-[env(safe-area-inset-bottom)] border-slate-200 bg-white/60 dark:border-slate-800 dark:bg-slate-900/40">
   <div class="container-page grid gap-10 py-12 md:grid-cols-[2fr_1fr]">
     <div>
       <a href={withBase('/')} class="inline-flex items-center gap-2 rounded-lg">

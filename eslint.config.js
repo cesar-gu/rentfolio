@@ -25,5 +25,9 @@ export default defineConfig(
       'vue/multi-word-component-names': 'off',
     },
   },
+  {
+    files: ['src/service-worker/**/*.js'],
+    languageOptions: { globals: { ...globals.serviceworker } },
+  },
   prettier,
 );

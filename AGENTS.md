@@ -33,8 +33,10 @@ src/
   application/   Casos de uso para la UI: composable useCalculator, persistencia, formateadores.
   components/    Vista: form/ (campos), calculator/ (isla), ui/ (genéricos), astro/ (estáticos).
   layouts/       BaseLayout con SEO, JSON-LD, cabecera, pie y ClientRouter.
-  lib/           Contenido del sitio, iconos, tema y helper withBase().
-  pages/         index, calculadora, preguntas-frecuentes, 404.
+  integrations/  Integraciones de Astro que generan tras el build dist/sw.js y dist/splash/.
+  lib/           Contenido del sitio, iconos, tema, helper withBase() y lógica PWA pura (lib/pwa).
+  pages/         index, calculadora, preguntas-frecuentes, offline, 404 y manifest.webmanifest.
+  service-worker/ Plantilla del service worker (JS plano; los placeholders los rellena el build).
 tests/           Tests unitarios (domain/ y application/).
 ```
 
@@ -50,6 +52,18 @@ Principios (SOLID):
 - La persistencia se abstrae con `DraftRepository` (localStorage y URL). Los datos de origen
   externo se sanean siempre con `sanitizeDraft()`.
 - Los componentes de la calculadora obtienen el estado con `useCalculatorContext()` (provide/inject).
+
+## PWA
+
+- La web es una PWA instalable (Android, iOS, escritorio) y funciona sin conexión. Detalles en
+  `README.md` (sección «PWA»).
+- No añadas ficheros a `public/` que deban funcionar offline sin comprobar que `shouldPrecache()`
+  (`src/lib/pwa/precache.ts`) los incluye.
+- Las pantallas de arranque de iOS se generan en el build desde `APPLE_DEVICES`
+  (`src/lib/pwa/splash.ts`); revisa la lista (fecha y fuente en su comentario) cuando salgan
+  iPhone/iPad con pantallas nuevas.
+- Los elementos `fixed` pegados al borde inferior deben sumar `env(safe-area-inset-bottom)`.
+- El service worker solo se registra en producción: pruébalo con `npm run build && npm run preview`.
 
 ## Datos fiscales
 

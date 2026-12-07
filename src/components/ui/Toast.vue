@@ -6,7 +6,7 @@ defineProps<{ message: string | null }>();
 
 <template>
   <div
-    class="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:bottom-8"
+    class="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 lg:bottom-8"
     aria-live="polite"
   >
     <Transition
