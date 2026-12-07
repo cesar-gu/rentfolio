@@ -40,6 +40,7 @@ export const REGIONS: readonly Region[] = [
     name: 'Ceuta',
     itpRate: 0.03,
     note: 'Tipo nominal del 6 % con bonificación del 50 %.',
+    irpfNote: 'Incluye la deducción del 60 % de la cuota por residir en Ceuta.',
   },
   { id: 'madrid', name: 'Comunidad de Madrid', itpRate: 0.06 },
   {
@@ -56,10 +57,23 @@ export const REGIONS: readonly Region[] = [
     name: 'Melilla',
     itpRate: 0.03,
     note: 'Tipo nominal del 6 % con bonificación del 50 %.',
+    irpfNote: 'Incluye la deducción del 60 % de la cuota por residir en Melilla.',
   },
   { id: 'murcia', name: 'Región de Murcia', itpRate: 0.0775 },
-  { id: 'navarra', name: 'Navarra', itpRate: 0.06 },
-  { id: 'pais-vasco', name: 'País Vasco', itpRate: 0.04 },
+  {
+    id: 'navarra',
+    name: 'Navarra',
+    itpRate: 0.06,
+    irpfNote:
+      'Régimen foral: el alquiler tributa en la base general sin reducción y sin poder generar pérdidas. Estimación orientativa: no se descuenta la amortización del inmueble (su porcentaje está pendiente de verificar) ni la deducción por trabajo.',
+  },
+  {
+    id: 'pais-vasco',
+    name: 'País Vasco',
+    itpRate: 0.04,
+    irpfNote:
+      'Régimen foral: el alquiler de vivienda tributa en la base del ahorro con una bonificación del 30 % sobre la renta y solo se deducen intereses, gastos de financiación y el seguro de impago (máx. 300 €). Estimación orientativa: no contempla la bonificación del 35 % de Álava ni la del 70 % por renta limitada.',
+  },
 ];
 
 const REGIONS_BY_ID: ReadonlyMap<string, Region> = new Map(

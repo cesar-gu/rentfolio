@@ -142,9 +142,16 @@ describe('useCalculator', () => {
     calc.draft.region = 'madrid';
     calc.draft.grossSalary = 45_000;
     expect(calc.selectedRegion.value?.itpRate).toBe(0.06);
-    expect(calc.marginalRate.value).toBe(0.37);
+    // Taxable base ≈ 40,075 €: state 18.5 % + Madrid 17.4 %
+    expect(calc.marginalRate.value).toBeCloseTo(0.359, 10);
     calc.draft.grossSalary = null;
-    expect(calc.marginalRate.value).toBe(0.19);
+    expect(calc.marginalRate.value).toBeCloseTo(0.18, 10);
+    calc.draft.residenceRegion = 'navarra';
+    expect(calc.residenceRegion.value?.id).toBe('navarra');
+    expect(calc.marginalRate.value).toBe(0.13);
+    calc.draft.residenceRegion = null;
+    calc.draft.region = null;
+    expect(calc.marginalRate.value).toBeNull();
   });
 
   it('exposes derived values for the view', () => {

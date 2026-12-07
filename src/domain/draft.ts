@@ -1,4 +1,5 @@
 import { resolveRentShare } from './calculators/AnnualExpensesCalculator';
+import { DEFAULT_TAX_RULES } from './config/taxRules';
 import { isRegionId } from './data/regions';
 import type {
   Period,
@@ -35,9 +36,13 @@ export interface CalculatorDraft {
   lifeInsurance: DraftPeriodic;
   defaultInsurance: DraftPeriodic;
   ibi: number | null;
+  /** Building share of the cadastral value (IBI receipt), in %. Empty = default share. */
+  constructionPercent: number | null;
   vacancy: DraftRentShare;
 
   grossSalary: number | null;
+  /** Autonomous community of tax residence. Empty = the region of the property. */
+  residenceRegion: RegionId | null;
 
   financedPercent: number | null;
   termYears: number | null;
@@ -72,6 +77,7 @@ export const NUMERIC_FIELDS = [
   'openingFee',
   'monthlyRent',
   'ibi',
+  'constructionPercent',
   'grossSalary',
   'financedPercent',
   'termYears',
@@ -116,8 +122,10 @@ export function createDefaultDraft(): CalculatorDraft {
     lifeInsurance: { amount: null, period: 'yearly' },
     defaultInsurance: { amount: null, period: 'yearly' },
     ibi: null,
+    constructionPercent: null,
     vacancy: { mode: 'percent', value: 5 },
     grossSalary: null,
+    residenceRegion: null,
     financedPercent: 80,
     termYears: 30,
     rateType: 'fixed',
@@ -125,6 +133,14 @@ export function createDefaultDraft(): CalculatorDraft {
     spreadPercent: null,
     euriborPercent: null,
   };
+}
+
+/** Building share used when the IBI receipt one is not provided, in form units (%). */
+export const DEFAULT_CONSTRUCTION_PERCENT = DEFAULT_TAX_RULES.defaultConstructionShare * 100;
+
+/** Autonomous community whose IRPF rules apply: the residence one, or the property one. */
+export function draftResidenceRegion(draft: CalculatorDraft): RegionId | null {
+  return draft.residenceRegion ?? draft.region;
 }
 
 export type ValidationErrors = Partial<Record<DraftField, string>>;
@@ -216,8 +232,15 @@ export function validateDraft(draft: CalculatorDraft): ValidationResult {
     errors.monthlyRent = 'Introduce una renta mayor que 0';
   if (draft.itpPercent !== null && draft.itpPercent > 100)
     errors.itpPercent = 'Debe estar entre 0 y 100 %';
+  if (
+    draft.constructionPercent !== null &&
+    (draft.constructionPercent <= 0 || draft.constructionPercent > 100)
+  )
+    errors.constructionPercent = 'Debe ser mayor que 0 y como máximo 100 %';
   if (draft.region !== null && !isRegionId(draft.region))
     errors.region = 'Selecciona una comunidad autónoma válida';
+  if (draft.residenceRegion !== null && !isRegionId(draft.residenceRegion))
+    errors.residenceRegion = 'Selecciona una comunidad autónoma válida';
   if (draft.financedPercent !== null && (draft.financedPercent < 0 || draft.financedPercent > 100))
     errors.financedPercent = 'Debe estar entre 0 y 100 %';
   if (
@@ -253,6 +276,7 @@ function toInput(draft: CalculatorDraft): RentabilityInput {
       registryFees: num(draft.registryFees),
       renovation: num(draft.renovation),
       agencyFee: num(draft.agencyFee),
+      constructionShare: draft.constructionPercent === null ? null : pct(draft.constructionPercent),
     },
     mortgageCosts: {
       managementFee: num(draft.managementFee),
@@ -270,7 +294,10 @@ function toInput(draft: CalculatorDraft): RentabilityInput {
       ibi: num(draft.ibi),
       vacancy: toRentShareAmount(draft.vacancy),
     },
-    income: { grossAnnualSalary: num(draft.grossSalary) },
+    income: {
+      grossAnnualSalary: num(draft.grossSalary),
+      residenceRegion: draftResidenceRegion(draft) as RegionId,
+    },
     financing: {
       financedShare: pct(draft.financedPercent),
       termYears: num(draft.termYears),

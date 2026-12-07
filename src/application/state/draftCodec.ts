@@ -20,6 +20,7 @@ export function sanitizeDraft(raw: unknown): CalculatorDraft | null {
   }
 
   if (isRegionId(raw.region)) draft.region = raw.region;
+  if (isRegionId(raw.residenceRegion)) draft.residenceRegion = raw.residenceRegion;
   if (typeof raw.openingFeePaidByBank === 'boolean')
     draft.openingFeePaidByBank = raw.openingFeePaidByBank;
   if (raw.rateType === 'fixed' || raw.rateType === 'variable') draft.rateType = raw.rateType;

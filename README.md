@@ -120,21 +120,48 @@ Basado en una hoja de cálculo de referencia; los tests reproducen su caso de ej
 | Capital propio          | precio de entrada total − préstamo                                                           |
 | Cuota                   | sistema francés, tipo fijo o diferencial + Euríbor                                           |
 | Gastos anuales          | comunidad + mantenimiento + seguros (hogar, vida, impago) + IBI + intereses año 1 + vacantes |
+| Beneficio operativo     | renta anual − gastos anuales sin intereses ni seguro de vida (sin hipoteca ni impuestos)     |
 | Beneficio antes de imp. | renta anual − gastos anuales                                                                 |
-| Amortización fiscal     | 3 % × (30 % del precio + 50 % de ITP, notaría, registro y agencia + reforma)                 |
-| Impuestos               | máx(0, (beneficio − amortización) × (1 − 50 %)) × tipo marginal IRPF                         |
+| % construcción          | valor catastral de la construcción / valor catastral total (recibo del IBI); 30 % si vacío   |
+| Amortización fiscal     | 3 % × % construcción × (precio + ITP + notaría + registro + agencia) + 3 % × reforma         |
+| Gastos hipoteca deduc.  | (gestoría + tasación + comisión de apertura) / plazo en años                                 |
+| Rendimiento neto        | beneficio − amortización − gastos hipoteca deducibles (+ exceso no deducible, ver abajo)     |
+| Rendimiento tributable  | rendimiento neto × (1 − 50 %) si es positivo; si es negativo, resta de la base general       |
+| Base liquidable salario | bruto − Seg. Social (6,5 %, con base máxima) − 2.000 € − reducción art. 20 LIRPF             |
+| Impuestos               | cuota(base salario + rendimiento tributable) − cuota(base salario)                           |
 | Rentabilidad bruta      | renta anual / precio de entrada total                                                        |
-| Rentabilidad neta       | beneficio después de impuestos / precio de entrada total                                     |
+| Rentabilidad neta       | beneficio operativo / total vivienda (sin gastos de hipoteca: sin financiación)              |
 | Cashflow                | beneficio después de impuestos − capital devuelto en el año 1                                |
 | ROCE                    | cashflow / capital propio                                                                    |
 
-El **escenario optimista** suma al beneficio los gastos de mantenimiento y periodos vacantes.
-Los supuestos fiscales son configurables en `src/domain/config/taxRules.ts`.
+El **escenario optimista** suma al beneficio los gastos de mantenimiento y periodos vacantes y
+recalcula el IRPF con ese beneficio. Los supuestos fiscales son configurables en
+`src/domain/config/taxRules.ts` y `src/domain/config/workIncomeRules.ts`.
+
+El IRPF usa las reglas de la **comunidad de residencia** (por defecto, la del inmueble):
+
+- **Régimen común**: intereses, gastos de financiación y reparaciones no pueden superar la renta
+  cobrada (art. 23.1.a.1º LIRPF; el exceso no se arrastra a años siguientes en el modelo). La
+  reducción del 50 % solo se aplica al rendimiento positivo (contratos firmados entre el 26/05/2023
+  y el 01/12/2026; el RDL 29/2026 fija otros porcentajes para contratos nuevos). El límite de
+  6.500 € de otras rentas de la reducción por trabajo se mide antes de esa reducción.
+- **País Vasco**: el alquiler de vivienda tributa en la base del ahorro, con una bonificación del
+  30 % sobre la renta y solo intereses, gastos de financiación y seguro de impago (máx. 300 €)
+  como gastos; sin amortización ni pérdidas. Salario: bruto − Seg. Social − bonificación del
+  art. 23.
+- **Navarra**: base general sin reducción y sin pérdidas; salario: bruto − Seg. Social. No se
+  descuenta la amortización porque su porcentaje en el reglamento foral no se ha podido verificar.
+- **Ceuta y Melilla**: deducción del 60 % de la cuota.
 
 ### Datos fiscales
 
 - **ITP** por comunidad autónoma: tipo general de vivienda usada en 2026 (`src/domain/data/regions.ts`).
-- **IRPF**: escala general de referencia 2026 (19 %–47 %) (`src/domain/data/irpfBrackets.ts`).
+- **IRPF**: escala estatal y autonómica de cada comunidad en 2026, escalas forales de Navarra y
+  País Vasco (común a Bizkaia, Gipuzkoa y Álava) y deducción del 60 % de Ceuta y Melilla
+  (`src/domain/data/irpfBrackets.ts`).
+- **Reglas forales** del alquiler y del trabajo (`src/domain/data/foralIrpf.ts`).
+- **Rendimientos del trabajo**: cotización a la Seguridad Social, base máxima, otros gastos y
+  reducción del art. 20 LIRPF en 2026 (`src/domain/config/workIncomeRules.ts`).
 
 Ambos son aproximaciones (existen tipos reducidos, tramos y escalas autonómicas/forales) y deben
 revisarse anualmente.

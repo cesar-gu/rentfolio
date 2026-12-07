@@ -38,7 +38,7 @@ export const METRICS: Feature[] = [
     icon: 'trending',
     title: 'Rentabilidad neta',
     description:
-      'Lo que realmente rinde la inversión tras descontar gastos anuales, intereses e impuestos.',
+      'Lo que rinde el inmueble tras descontar los gastos anuales, sin tener en cuenta la hipoteca ni los impuestos.',
   },
   {
     icon: 'wallet',
@@ -83,7 +83,7 @@ export const FAQ: FaqItem[] = [
     question: '¿Qué diferencia hay entre rentabilidad bruta y neta?',
     answer: [
       'La rentabilidad bruta divide la renta anual entre el precio de entrada total (precio de compra más impuestos y gastos). Es útil para comparar inmuebles rápidamente, pero no tiene en cuenta los gastos.',
-      'La rentabilidad neta divide el beneficio después de gastos anuales, intereses de la hipoteca e impuestos entre el precio de entrada total. Es una medida mucho más realista de lo que rinde la inversión.',
+      'La rentabilidad neta divide el beneficio operativo (renta menos gastos anuales, sin intereses ni seguro de vida de la hipoteca y antes de impuestos) entre el total de la vivienda (precio más gastos de compra, sin los gastos de la hipoteca). Así mide lo que rinde el inmueble en sí, sin mezclarlo con cómo lo financias. El efecto de la hipoteca y de los impuestos se ve en el cashflow y en el ROCE.',
     ],
   },
   {
@@ -101,21 +101,24 @@ export const FAQ: FaqItem[] = [
   {
     question: '¿Qué diferencia hay entre el escenario prudente y el optimista?',
     answer: [
-      'El escenario prudente incluye todos los gastos estimados. El optimista supone que no hay periodos sin inquilino ni gastos de mantenimiento durante el año, por lo que suma esos importes al beneficio. La realidad suele estar entre ambos.',
+      'El escenario prudente incluye todos los gastos estimados. El optimista supone que no hay periodos sin inquilino ni gastos de mantenimiento durante el año, por lo que suma esos importes al beneficio y vuelve a calcular el IRPF, que será algo mayor. La realidad suele estar entre ambos.',
     ],
   },
   {
     question: '¿De dónde salen los tipos de ITP y de IRPF?',
     answer: [
       'El ITP es el tipo general para vivienda de segunda mano de cada comunidad autónoma en 2026. Muchas comunidades aplican tipos reducidos (jóvenes, familias numerosas, vivienda habitual) o tramos superiores para importes altos, por lo que puedes ajustar el porcentaje manualmente.',
-      'El tipo de IRPF es el marginal de la escala general de referencia (19 %, 24 %, 30 %, 37 %, 45 % y 47 %) según tu salario bruto. Cada comunidad tiene su propia escala autonómica y País Vasco y Navarra tienen escalas forales, por lo que es una aproximación.',
+      'Para el IRPF se estima la base liquidable de tu salario: el sueldo bruto menos las cotizaciones a la Seguridad Social (6,5 %), los 2.000 € de otros gastos y la reducción por rendimientos del trabajo. Sobre ella se aplica la escala estatal más la autonómica de tu comunidad de residencia en 2026 (puede ser distinta de la del inmueble), y en Ceuta y Melilla su deducción del 60 %. No se tienen en cuenta los mínimos personales ni otras deducciones, por lo que es una aproximación.',
+      'País Vasco y Navarra tienen régimen foral propio y su estimación es orientativa. En País Vasco el alquiler de vivienda tributa en la base del ahorro (19 %–28 %) con una bonificación del 30 % sobre la renta y sin amortización. En Navarra tributa en la base general sin reducción, y no se descuenta la amortización porque su porcentaje no se ha podido verificar.',
     ],
   },
   {
     question: '¿Cómo se estiman los impuestos del alquiler?',
     answer: [
-      'Al beneficio antes de impuestos (renta menos gastos deducibles, incluidos los intereses de la hipoteca) se le resta la amortización fiscal del inmueble: un 3 % anual sobre el 30 % del precio de compra, el 50 % de los gastos de adquisición y el importe de la reforma.',
-      'Al resultado se le aplica una reducción del 50 % por alquiler de vivienda y se multiplica por tu tipo marginal de IRPF. Si el resultado es negativo, se consideran 0 € de impuestos. Es un modelo simplificado: la fiscalidad real depende de tu situación personal.',
+      'Al beneficio antes de impuestos (renta menos gastos deducibles, incluidos los intereses de la hipoteca) se le resta la amortización fiscal del inmueble: un 3 % anual sobre la parte de construcción del precio y de los gastos de compra (ITP, notaría, registro y agencia), más el 3 % de la reforma. El porcentaje de construcción es el de tu recibo del IBI (valor catastral de la construcción ÷ valor catastral total); si no lo indicas, se usa un 30 %.',
+      'También se restan los gastos de formalizar la hipoteca (gestoría, tasación y comisión de apertura) como gastos de financiación, repartidos a partes iguales durante los años del préstamo.',
+      'Los intereses, los gastos de financiación y las reparaciones no pueden superar la renta cobrada; el exceso no se deduce ese año.',
+      'Si el resultado es positivo se le aplica la reducción del 50 % por alquiler de vivienda (contratos firmados entre el 26/05/2023 y el 01/12/2026) y se suma a la base liquidable aproximada de tu salario. Si es negativo, resta de esa base y reduce el IRPF de tu salario. Los impuestos son la diferencia entre la cuota con y sin el alquiler, así que se tiene en cuenta si el alquiler te hace saltar de tramo. Es un modelo simplificado del régimen común: la fiscalidad real depende de tu situación personal.',
     ],
   },
   {
@@ -200,7 +203,7 @@ export const FORMULAS: Formula[] = [
   {
     term: 'Rentabilidad neta',
     formula:
-      'Beneficio después de impuestos ÷ precio de entrada total. Los gastos anuales incluyen los intereses de la hipoteca del primer año.',
+      'Beneficio operativo ÷ total de la vivienda (precio + ITP + notaría + registro + reforma + agencia, sin gastos de hipoteca). El beneficio operativo es la renta anual menos los gastos anuales, sin intereses ni seguro de vida de la hipoteca y antes de impuestos.',
   },
   {
     term: 'Cashflow',

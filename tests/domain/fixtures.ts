@@ -14,6 +14,7 @@ export const excelReferenceInput: RentabilityInput = {
     registryFees: 250,
     renovation: 0,
     agencyFee: 3_000,
+    constructionShare: null,
   },
   mortgageCosts: {
     managementFee: 300,
@@ -31,7 +32,7 @@ export const excelReferenceInput: RentabilityInput = {
     ibi: 160,
     vacancy: { mode: 'percent', value: 0.05 },
   },
-  income: { grossAnnualSalary: 45_000 },
+  income: { grossAnnualSalary: 45_000, residenceRegion: 'pais-vasco' },
   financing: {
     financedShare: 0.9,
     termYears: 30,

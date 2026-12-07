@@ -2,50 +2,33 @@ import type {
   AnnualExpenses,
   MortgageSummary,
   PurchaseCosts,
-  ScenarioId,
   ScenarioMetrics,
   TaxEstimate,
 } from '../types';
 
-/**
- * Computes the profitability metrics for each scenario.
- * - Prudent: includes every estimated expense.
- * - Optimistic: assumes no vacancy periods and no maintenance costs.
- */
+/** Expenses caused by how the purchase is financed, not by the property itself. */
+function financingExpenses(expenses: AnnualExpenses): number {
+  return expenses.mortgageInterest + expenses.lifeInsurance;
+}
+
+/** Computes the profitability metrics of a scenario from its tax estimate. */
 export class ProfitabilityCalculator {
   calculate(
     purchase: PurchaseCosts,
     expenses: AnnualExpenses,
+    mortgage: MortgageSummary,
     tax: TaxEstimate,
-    mortgage: MortgageSummary,
-  ): Record<ScenarioId, ScenarioMetrics> {
-    const avoidableExpenses = expenses.maintenance + expenses.vacancy;
-
-    return {
-      prudent: this.scenario(purchase, expenses, tax.profitAfterTax, mortgage, 0),
-      optimistic: this.scenario(
-        purchase,
-        expenses,
-        tax.profitAfterTax,
-        mortgage,
-        avoidableExpenses,
-      ),
-    };
-  }
-
-  private scenario(
-    purchase: PurchaseCosts,
-    expenses: AnnualExpenses,
-    profitAfterTax: number,
-    mortgage: MortgageSummary,
-    savedExpenses: number,
   ): ScenarioMetrics {
-    const netProfit = profitAfterTax + savedExpenses;
-    const annualCashflow = netProfit - mortgage.firstYearPrincipal;
+    // The net yield measures the property itself: no financing costs (neither the annual ones
+    // nor the mortgage set-up costs of the investment) and no taxes.
+    const operatingIncome = tax.profitBeforeTax + financingExpenses(expenses);
+    const annualCashflow = tax.profitAfterTax - mortgage.firstYearPrincipal;
 
     return {
       grossYield: safeDivide(expenses.annualRent, purchase.totalInvestment) ?? 0,
-      netYield: safeDivide(netProfit, purchase.totalInvestment) ?? 0,
+      netYield: safeDivide(operatingIncome, purchase.propertyTotal) ?? 0,
+      operatingIncome,
+      tax,
       annualCashflow,
       monthlyCashflow: annualCashflow / 12,
       roce: purchase.ownCapital > 0 ? annualCashflow / purchase.ownCapital : null,
