@@ -85,7 +85,7 @@ const fmtCurrency = (value: number) => formatCurrency(value);
             icon="trending"
             :value="metrics.netYield"
             :format="fmtPercent"
-            description="Beneficio tras gastos e impuestos / precio de entrada total."
+            description="Beneficio sin hipoteca ni impuestos / precio de entrada total."
             highlight
           />
           <MetricCard

@@ -1,10 +1,11 @@
 import { computed, reactive, toRaw, watch } from 'vue';
 import {
-  BracketIrpfProvider,
+  RegionalIrpfRegimeProvider,
   completion,
   createDefaultDraft,
   createRentabilityService,
   draftAnnualRent,
+  draftResidenceRegion,
   draftRentShareAnnual,
   findRegion,
   hasFinancing,
@@ -30,10 +31,10 @@ export interface UseCalculatorOptions {
  * The view only consumes this composable; the calculation lives in the domain.
  */
 export function useCalculator(options: UseCalculatorOptions = {}) {
-  // A single IRPF provider shared with the service: the marginal rate shown next to the
+  // A single IRPF regime provider shared with the service: the marginal rate shown next to the
   // salary and the one used in the calculation cannot diverge.
-  const irpfProvider = new BracketIrpfProvider();
-  const service = createRentabilityService({ irpfProvider });
+  const irpfRegimes = new RegionalIrpfRegimeProvider();
+  const service = createRentabilityService({ irpfRegimes });
 
   const draft = reactive<CalculatorDraft>(createDefaultDraft());
   const touched = reactive(new Set<DraftField>());
@@ -74,8 +75,17 @@ export function useCalculator(options: UseCalculatorOptions = {}) {
   }));
   const sectionComplete = computed(() => sectionsCompletion(draft, validation.value.errors));
 
-  // An empty salary means no salary income: the lowest bracket applies.
-  const marginalRate = computed(() => irpfProvider.getMarginalRate(draft.grossSalary ?? 0));
+  /** Autonomous community whose IRPF rules apply (residence, or the property one). */
+  const residenceRegion = computed(() => findRegion(draftResidenceRegion(draft)));
+  /**
+   * Marginal IRPF rate of the salary alone (an empty salary means no salary income).
+   * `null` until the autonomous community is known, since the regional scale depends on it.
+   */
+  const marginalRate = computed(() =>
+    residenceRegion.value
+      ? irpfRegimes.getRegime(residenceRegion.value.id).salaryMarginalRate(draft.grossSalary ?? 0)
+      : null,
+  );
 
   function touch(field: DraftField): void {
     touched.add(field);
@@ -133,6 +143,7 @@ export function useCalculator(options: UseCalculatorOptions = {}) {
     invalidFields,
     visibleErrors,
     selectedRegion,
+    residenceRegion,
     financed,
     annualRent,
     rentShareAnnual,

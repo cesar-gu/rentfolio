@@ -45,8 +45,12 @@ Principios (SOLID):
 - **La lógica nunca va en componentes.** Cualquier fórmula va en `src/domain`, con test.
 - Una calculadora por responsabilidad (`src/domain/calculators/*`), orquestadas por
   `RentabilityService`. Las dependencias (ITP, IRPF, reglas fiscales) se inyectan mediante
-  interfaces (`ItpRateProvider`, `IrpfRateProvider`, `TaxRules`); `createRentabilityService()` es
+  interfaces (`ItpRateProvider`, `IrpfRegimeProvider`, `TaxRules`); `createRentabilityService()` es
   el composition root.
+- El IRPF depende de la **comunidad de residencia** (no de la del inmueble) y cada régimen
+  implementa `IrpfRegime` (`src/domain/calculators/irpf/`): común (`CommonIrpfRegime`, con
+  `WorkIncomeRules`), País Vasco (`BasqueIrpfRegime`) y Navarra (`NavarreIrpfRegime`).
+  `RegionalIrpfRegimeProvider` elige el régimen; la UI comparte la misma instancia con el servicio.
 - El dominio trabaja con **fracciones** (0.1 = 10 %); el borrador del formulario
   (`CalculatorDraft`) usa **unidades humanas** (10 = 10 %) y `validateDraft()` hace la conversión.
 - La persistencia se abstrae con `DraftRepository` (localStorage y URL). Los datos de origen
@@ -67,8 +71,11 @@ Principios (SOLID):
 
 ## Datos fiscales
 
-- `src/domain/data/regions.ts` (ITP por CCAA) y `src/domain/data/irpfBrackets.ts` (tramos IRPF)
-  deben llevar **fecha de revisión y fuente** en su comentario. Actualízalos anualmente.
+- `src/domain/data/regions.ts` (ITP por CCAA), `src/domain/data/irpfBrackets.ts` (escalas IRPF
+  estatal, autonómicas y forales), `src/domain/data/foralIrpf.ts` (reglas forales del alquiler y
+  del trabajo) y `src/domain/config/workIncomeRules.ts` (Seguridad Social y reducción por
+  rendimientos del trabajo) deben llevar **fecha de revisión y fuente** en su comentario.
+  Actualízalos anualmente.
 - No inventes tipos impositivos: si no puedes verificarlo, no lo añadas.
 - Los tests del caso de referencia del Excel inyectan sus propios tipos para no depender de las
   tablas actualizadas.
