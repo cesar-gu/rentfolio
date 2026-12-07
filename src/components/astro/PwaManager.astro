@@ -1,0 +1,267 @@
+---
+import { SITE, withBase } from '@/lib/site';
+import Icon from './Icon.astro';
+---
+
+<!--
+  PWA banner: install suggestion (Android/desktop via `beforeinstallprompt`, manual steps on iOS)
+  and "new version available" notice. Persisted across ClientRouter navigations.
+-->
+<div
+  class="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:justify-end lg:px-6 lg:pb-6"
+  data-pwa-banner
+  transition:persist="pwa-banner"
+>
+  <section
+    class="card pointer-events-auto hidden w-full max-w-md animate-fade-up items-start gap-3 bg-white/95 p-4 shadow-xl dark:bg-slate-900/95"
+    aria-labelledby="pwa-install-title"
+    data-pwa-panel="install"
+  >
+    <img
+      src={withBase('/icon-192.png')}
+      alt=""
+      width="40"
+      height="40"
+      class="size-10 shrink-0 rounded-xl"
+    />
+    <div class="min-w-0 flex-1">
+      <h2 id="pwa-install-title" class="text-sm font-semibold text-slate-900 dark:text-white">
+        Instala {SITE.name}
+      </h2>
+      <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+        Añádela a tu pantalla de inicio y úsala como una app, también sin conexión.
+      </p>
+      <div class="mt-3 flex flex-wrap justify-end gap-2">
+        <button type="button" class="btn-ghost" data-pwa-dismiss>
+          Ahora no
+        </button>
+        <button type="button" class="btn-primary px-4 py-2" data-pwa-install>
+          <Icon name="download" size={16} /> Instalar
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section
+    class="card pointer-events-auto hidden w-full max-w-md animate-fade-up items-start gap-3 bg-white/95 p-4 shadow-xl dark:bg-slate-900/95"
+    aria-labelledby="pwa-ios-title"
+    data-pwa-panel="ios"
+  >
+    <img
+      src={withBase('/icon-192.png')}
+      alt=""
+      width="40"
+      height="40"
+      class="size-10 shrink-0 rounded-xl"
+    />
+    <div class="min-w-0 flex-1">
+      <h2 id="pwa-ios-title" class="text-sm font-semibold text-slate-900 dark:text-white">
+        Instala {SITE.name}
+      </h2>
+      <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+        Pulsa{' '}
+        <strong class="font-medium whitespace-nowrap text-slate-900 dark:text-white">
+          <Icon name="iosShare" size={16} class="inline align-text-bottom" /> Compartir
+        </strong>{' '}
+        y después{' '}
+        <strong class="font-medium text-slate-900 dark:text-white">
+          <Icon name="addSquare" size={16} class="inline align-text-bottom" /> «Añadir a pantalla de
+          inicio»
+        </strong>
+        .
+      </p>
+      <div class="mt-3 flex justify-end">
+        <button type="button" class="btn-secondary px-4 py-2" data-pwa-dismiss>
+          Entendido
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section
+    class="card pointer-events-auto hidden w-full max-w-md animate-fade-up items-center gap-3 bg-white/95 p-4 shadow-xl dark:bg-slate-900/95"
+    aria-labelledby="pwa-update-title"
+    data-pwa-panel="update"
+  >
+    <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
+      <Icon name="refresh" size={20} />
+    </span>
+    <div class="min-w-0 flex-1">
+      <h2 id="pwa-update-title" class="text-sm font-semibold text-slate-900 dark:text-white">
+        Nueva versión disponible
+      </h2>
+      <div class="mt-2 flex flex-wrap justify-end gap-2">
+        <button type="button" class="btn-ghost" data-pwa-later>
+          Más tarde
+        </button>
+        <button type="button" class="btn-primary px-4 py-2" data-pwa-update>
+          Actualizar
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <p class="sr-only" role="status" aria-live="polite" data-pwa-status></p>
+</div>
+
+<script>
+  import {
+    canInstallManuallyOnIos,
+    INSTALL_DISMISSED_STORAGE_KEY,
+    isInstallPromptSnoozed,
+    isStandalone,
+    parseDismissedAt,
+  } from '@/lib/pwa/install';
+  import { withBase } from '@/lib/site';
+
+  /** Chromium-only event, not yet in the DOM typings. */
+  interface BeforeInstallPromptEvent extends Event {
+    prompt(): Promise<void>;
+    readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  }
+
+  type Panel = 'install' | 'ios' | 'update';
+
+  /** Give the visitor time to look around before suggesting the installation. */
+  const INSTALL_SUGGESTION_DELAY_MS = 15_000;
+  const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+
+  const banner = document.querySelector<HTMLElement>('[data-pwa-banner]');
+  let visiblePanel: Panel | null = null;
+  let deferredPrompt: BeforeInstallPromptEvent | null = null;
+  let waitingWorker: ServiceWorker | null = null;
+
+  function show(panel: Panel): void {
+    // An update notice is more important than an install suggestion.
+    if (visiblePanel === 'update' && panel !== 'update') return;
+    banner?.querySelectorAll<HTMLElement>('[data-pwa-panel]').forEach((element) => {
+      const visible = element.dataset.pwaPanel === panel;
+      element.classList.toggle('hidden', !visible);
+      element.classList.toggle('flex', visible);
+    });
+    visiblePanel = panel;
+    const status = banner?.querySelector('[data-pwa-status]');
+    if (status && panel === 'update') status.textContent = 'Nueva versión de Rentfolio disponible.';
+  }
+
+  /** Hides the banner if it is showing one of the given panels. */
+  function hide(...panels: Panel[]): void {
+    if (!visiblePanel || !panels.includes(visiblePanel)) return;
+    banner?.querySelectorAll<HTMLElement>('[data-pwa-panel]').forEach((element) => {
+      element.classList.add('hidden');
+      element.classList.remove('flex');
+    });
+    visiblePanel = null;
+  }
+
+  function readDismissedAt(): number | null {
+    try {
+      return parseDismissedAt(localStorage.getItem(INSTALL_DISMISSED_STORAGE_KEY));
+    } catch {
+      return null;
+    }
+  }
+
+  function snoozeInstall(): void {
+    try {
+      localStorage.setItem(INSTALL_DISMISSED_STORAGE_KEY, String(Date.now()));
+    } catch {
+      // Storage unavailable: the suggestion may appear again on the next visit.
+    }
+  }
+
+  const standalone = isStandalone(
+    navigator as Navigator & { standalone?: boolean },
+    matchMedia('(display-mode: standalone)').matches,
+  );
+  const installAllowed = () =>
+    !standalone && !isInstallPromptSnoozed(readDismissedAt(), Date.now());
+
+  // Install: Chromium browsers (Android, desktop).
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredPrompt = event as BeforeInstallPromptEvent;
+    if (installAllowed())
+      setTimeout(() => deferredPrompt && show('install'), INSTALL_SUGGESTION_DELAY_MS);
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    hide('install');
+  });
+
+  // Install: iOS/iPadOS has no install API, so explain the manual steps.
+  if (canInstallManuallyOnIos(navigator) && installAllowed()) {
+    setTimeout(() => show('ios'), INSTALL_SUGGESTION_DELAY_MS);
+  }
+
+  banner?.querySelector('[data-pwa-install]')?.addEventListener('click', async () => {
+    const prompt = deferredPrompt;
+    if (!prompt) return;
+    deferredPrompt = null;
+    hide('install');
+    await prompt.prompt();
+    const { outcome } = await prompt.userChoice;
+    if (outcome === 'dismissed') snoozeInstall();
+  });
+
+  banner?.querySelectorAll('[data-pwa-dismiss]').forEach((button) =>
+    button.addEventListener('click', () => {
+      snoozeInstall();
+      hide('install', 'ios');
+    }),
+  );
+
+  // Service worker: offline support and updates. Not registered in development.
+  let updateRequested = false;
+
+  banner?.querySelector('[data-pwa-update]')?.addEventListener('click', () => {
+    if (!waitingWorker) return;
+    updateRequested = true;
+    waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+  });
+  banner?.querySelector('[data-pwa-later]')?.addEventListener('click', () => hide('update'));
+
+  function offerUpdate(worker: ServiceWorker): void {
+    waitingWorker = worker;
+    show('update');
+  }
+
+  async function registerServiceWorker(): Promise<void> {
+    const registration = await navigator.serviceWorker.register(withBase('/sw.js'), {
+      scope: withBase('/'),
+    });
+
+    // Only an update if a previous version already controls the page (not the first install).
+    if (registration.waiting && navigator.serviceWorker.controller) {
+      offerUpdate(registration.waiting);
+    }
+    registration.addEventListener('updatefound', () => {
+      const worker = registration.installing;
+      worker?.addEventListener('statechange', () => {
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(worker);
+      });
+    });
+
+    // ClientRouter navigations do not trigger update checks, and installed apps stay open for
+    // days: check again when the app comes back to the foreground.
+    let lastCheck = Date.now();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastCheck < UPDATE_CHECK_INTERVAL_MS) return;
+      lastCheck = Date.now();
+      registration.update().catch(() => undefined);
+    });
+  }
+
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!updateRequested) return;
+      updateRequested = false;
+      window.location.reload();
+    });
+    const start = () => registerServiceWorker().catch(() => undefined);
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+  }
+</script>

@@ -1,5 +1,6 @@
 ---
 import { SITE, withBase } from '@/lib/site';
+import AppleSplashScreens from './AppleSplashScreens.astro';
 
 export interface SeoProps {
   title: string;
@@ -61,6 +62,16 @@ const fullTitle = title === SITE.title ? title : `${title} · ${SITE.name}`;
 <meta name="twitter:image:alt" content={imageAlt} />
 
 <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
-<link rel="apple-touch-icon" href={withBase('/apple-touch-icon.png')} />
+<link rel="apple-touch-icon" sizes="180x180" href={withBase('/apple-touch-icon.png')} />
 <link rel="manifest" href={withBase('/manifest.webmanifest')} />
+
+<!-- Installed web app (iOS reads these instead of parts of the manifest). -->
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content={SITE.name} />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<AppleSplashScreens />
+<meta name="application-name" content={SITE.name} />
+<!-- Stop iOS from turning amounts into phone links. -->
+<meta name="format-detection" content="telephone=no" />
 <link rel="sitemap" href={withBase('/sitemap-index.xml')} />

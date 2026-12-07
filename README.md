@@ -26,6 +26,8 @@ anuales, tu salario y la financiación, y obtén al instante:
 - SEO: metadatos únicos, Open Graph/Twitter, canonical, sitemap, robots, JSON-LD (`WebSite`,
   `WebApplication`, `FAQPage`, `BreadcrumbList`).
 - Privacidad: todo se calcula en el navegador.
+- PWA instalable en Android, iOS/iPadOS y escritorio, con funcionamiento sin conexión (ver
+  [PWA](#pwa)).
 
 ## Stack
 
@@ -70,14 +72,39 @@ src/
   application/   Composable useCalculator, persistencia (localStorage/URL), formateadores
   components/    Vista (Vue: formulario y resultados · Astro: cabecera, pie, SEO…)
   layouts/       Layout base
-  lib/           Contenido, iconos, tema y utilidades del sitio
-  pages/         /, /calculadora, /preguntas-frecuentes, 404
-tests/           Tests de dominio y de aplicación
+  integrations/  Integraciones de Astro: service worker y pantallas de arranque de iOS
+  lib/           Contenido, iconos, tema, utilidades del sitio y lógica PWA (lib/pwa)
+  pages/         /, /calculadora, /preguntas-frecuentes, /offline, 404 y manifest
+  service-worker/ Plantilla del service worker
+tests/           Tests de dominio, de aplicación y de lib
 ```
 
 La lógica está separada de la vista y sigue los principios SOLID: cada bloque de cálculo es una
 clase con una única responsabilidad, las fuentes de datos fiscales se inyectan mediante interfaces
 y la vista solo consume el composable `useCalculator`. Más detalles en [`AGENTS.md`](AGENTS.md).
+
+## PWA
+
+- **Manifest** generado en `src/pages/manifest.webmanifest.ts` (usa `withBase`, así que sigue a
+  `base`). Iconos `any` y `maskable` (Android) y `apple-touch-icon` opaco (iOS).
+- **Service worker** (`src/service-worker/sw.js`): la integración `src/integrations/serviceWorker.ts`
+  lo escribe en `dist/sw.js` tras el build con la lista de ficheros a precachear y una versión
+  derivada de su contenido. Páginas: red primero (timeout 4 s) con caché y página `/offline` de
+  respaldo; assets con hash: caché primero. No se registra en `npm run dev` (usa
+  `npm run build && npm run preview` para probarlo).
+- **Actualizaciones**: la nueva versión espera hasta que el usuario pulsa «Actualizar» en el aviso.
+- **Instalación**: en Chromium (Android/escritorio) se muestra un aviso propio con
+  `beforeinstallprompt`; en iOS/iPadOS, que no tiene API de instalación, se explica
+  «Compartir → Añadir a pantalla de inicio». Si se descarta no vuelve a aparecer en 30 días.
+- **iOS**: `viewport-fit=cover` con márgenes `env(safe-area-inset-*)`, metas
+  `apple-mobile-web-app-*` y `format-detection` para que los importes no se conviertan en enlaces.
+- **Pantallas de arranque de iOS** (`apple-touch-startup-image`): la integración
+  `src/integrations/appleSplashScreens.ts` las genera con `sharp` en `dist/splash/` (no están en el
+  repo) para cada iPhone/iPad de `src/lib/pwa/splash.ts`, en vertical y horizontal y en modo claro
+  y oscuro. Cuando Apple saque pantallas nuevas, añade el dispositivo a `APPLE_DEVICES`. iOS solo
+  las lee al instalar: tras cambiarlas hay que reinstalar la app para verlas.
+- Los iconos se generan desde `assets-src/` con `rsvg-convert`, p. ej.
+  `rsvg-convert -w 512 -h 512 assets-src/icon-maskable.svg -o public/icon-maskable-512.png`.
 
 ## Modelo de cálculo
 
@@ -122,7 +149,8 @@ sitio en cada PR y lo despliega en cada push a `main`.
 3. Haz push a `main`.
 
 La URL base se configura en `astro.config.mjs` (`site` y `base: '/rentfolio'`). Si cambias el
-nombre del repositorio, actualiza también `base`, `public/robots.txt` y `public/manifest.webmanifest`.
+nombre del repositorio, actualiza también `base` y `public/robots.txt` (el manifest y el service worker
+se adaptan solos).
 
 ## Licencia y autoría
 
