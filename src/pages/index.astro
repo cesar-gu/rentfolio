@@ -1,0 +1,168 @@
+---
+import Icon from '@/components/astro/Icon.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { BENEFITS, METRICS } from '@/lib/content';
+import { SITE, withBase } from '@/lib/site';
+
+const previewMetrics = [
+  { label: 'Rentabilidad bruta', value: '9,93 %', tone: 'text-slate-900 dark:text-white' },
+  { label: 'Rentabilidad neta', value: '5,17 %', tone: 'text-brand-700 dark:text-brand-400' },
+  { label: 'Cashflow anual', value: '2.587 €', tone: 'text-slate-900 dark:text-white' },
+  { label: 'ROCE', value: '15,88 %', tone: 'text-brand-700 dark:text-brand-400' },
+];
+---
+
+<BaseLayout title={SITE.title} description={SITE.description}>
+  <!-- Hero -->
+  <section class="container-page grid items-center gap-12 pt-16 pb-20 lg:grid-cols-2 lg:pt-24">
+    <div class="animate-fade-up">
+      <p class="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800 dark:border-brand-900 dark:bg-brand-950/60 dark:text-brand-300">
+        <span class="size-1.5 animate-pulse rounded-full bg-brand-500"></span>
+        Gratis · Sin registro · 100 % privado
+      </p>
+      <h1 class="mt-6 text-4xl font-extrabold tracking-tight text-balance text-slate-900 sm:text-5xl lg:text-6xl dark:text-white">
+        Descubre si tu inversión inmobiliaria <span class="text-gradient">es rentable</span>
+      </h1>
+      <p class="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-slate-600 dark:text-slate-300">
+        Calcula en segundos la rentabilidad bruta, neta, el cashflow y el ROCE de un piso para
+        alquilar, con los gastos de compra, la hipoteca y los impuestos de tu comunidad autónoma.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href={withBase('/calculadora/')} class="btn-primary text-base">
+          Calcular rentabilidad <Icon name="arrowRight" size={18} />
+        </a>
+        <a href="#como-funciona" class="btn-secondary text-base">
+          Cómo funciona
+        </a>
+      </div>
+    </div>
+
+    <div class="relative animate-fade-up [animation-delay:150ms]" aria-hidden="true">
+      <div class="absolute -inset-6 -z-10 rounded-[2rem] bg-linear-to-tr from-brand-200/60 via-teal-100/40 to-amber-100/50 blur-2xl dark:from-brand-900/40 dark:via-teal-900/20 dark:to-amber-900/20"></div>
+      <div class="card animate-float p-6 shadow-xl">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-semibold text-slate-900 dark:text-white">Resultados</span>
+          <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            Prudente
+          </span>
+        </div>
+        <div class="mt-5 grid grid-cols-2 gap-3">
+          {previewMetrics.map((metric) => (
+            <div class="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+              <p class="text-xs text-slate-500 dark:text-slate-400">{metric.label}</p>
+              <p class:list={['mt-1 text-2xl font-bold tabular-nums', metric.tone]}>
+                {metric.value}
+              </p>
+            </div>
+          ))}
+        </div>
+        <div class="mt-5 flex h-24 items-end gap-1.5">
+          {Array.from({ length: 18 }, (_, index) => {
+            const principal = 30 + index * 3.2;
+            const interest = 62 - index * 3.1;
+            return (
+              <div class="flex h-full flex-1 flex-col justify-end gap-px">
+                <span class="rounded-sm bg-amber-400/90" style={`height:${interest * 0.9}%`} />
+                <span class="rounded-sm bg-brand-500" style={`height:${principal * 0.9}%`} />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="como-funciona" class="container-page scroll-mt-24 py-16" aria-labelledby="how-title">
+    <div class="mx-auto max-w-2xl text-center" data-reveal>
+      <h2
+        id="how-title"
+        class="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
+      >
+        ¿Cómo funciona?
+      </h2>
+      <p class="mt-4 text-lg text-slate-600 dark:text-slate-300">
+        Introduce los datos de la vivienda, el alquiler, los gastos y la financiación. Rentfolio
+        hace el resto.
+      </p>
+    </div>
+    <ul class="mt-12 grid gap-6 md:grid-cols-3">
+      {BENEFITS.map((benefit, index) => (
+        <li
+          class="card group p-6 transition duration-300 hover:-translate-y-1 hover:shadow-lg"
+          data-reveal
+          style={`--reveal-delay:${index * 100}ms`}
+        >
+          <span class="flex size-12 items-center justify-center rounded-xl bg-brand-600 text-white shadow-lg shadow-brand-600/25 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
+            <Icon name={benefit.icon} size={24} />
+          </span>
+          <h3 class="mt-5 text-lg font-semibold text-slate-900 dark:text-white">{benefit.title}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+            {benefit.description}
+          </p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- Metrics -->
+  <section class="container-page py-16" aria-labelledby="metrics-title">
+    <div class="mx-auto max-w-2xl text-center" data-reveal>
+      <h2
+        id="metrics-title"
+        class="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
+      >
+        Métricas disponibles
+      </h2>
+      <p class="mt-4 text-lg text-slate-600 dark:text-slate-300">
+        Todo lo que necesitas para analizar una inversión en alquiler, en un único lugar.
+      </p>
+    </div>
+    <ul class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {METRICS.map((metric, index) => (
+        <li
+          class="group rounded-2xl border border-slate-200 bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-brand-800"
+          data-reveal
+          style={`--reveal-delay:${(index % 3) * 100}ms`}
+        >
+          <span class="flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 transition-colors duration-300 group-hover:bg-brand-600 group-hover:text-white dark:bg-brand-950 dark:text-brand-300">
+            <Icon name={metric.icon} size={22} />
+          </span>
+          <h3 class="mt-4 font-semibold text-slate-900 dark:text-white">{metric.title}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+            {metric.description}
+          </p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- CTA -->
+  <section class="container-page py-16" aria-labelledby="cta-title">
+    <div
+      class="relative overflow-hidden rounded-3xl bg-linear-to-br from-brand-600 via-emerald-600 to-teal-600 px-6 py-14 text-center shadow-2xl shadow-brand-700/20 sm:px-12"
+      data-reveal
+    >
+      <div
+        class="absolute -top-24 -right-24 size-72 rounded-full bg-white/10 blur-2xl"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="absolute -bottom-24 -left-24 size-72 rounded-full bg-amber-300/20 blur-2xl"
+        aria-hidden="true"
+      ></div>
+      <h2 id="cta-title" class="relative text-3xl font-bold tracking-tight text-white sm:text-4xl">
+        ¿Listo para analizar tu próxima inversión?
+      </h2>
+      <p class="relative mx-auto mt-4 max-w-xl text-lg text-emerald-50">
+        Calcula la rentabilidad de cualquier vivienda en menos de dos minutos.
+      </p>
+      <a
+        href={withBase('/calculadora/')}
+        class="btn relative mt-8 bg-white text-base text-brand-700 shadow-lg hover:-translate-y-0.5 hover:bg-emerald-50"
+      >
+        Ir a la calculadora <Icon name="arrowRight" size={18} />
+      </a>
+    </div>
+  </section>
+</BaseLayout>

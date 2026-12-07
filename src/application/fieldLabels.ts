@@ -1,0 +1,31 @@
+import type { DraftField } from '@/domain';
+
+/** Human-readable label of each form field (form, breakdown and warnings). */
+export const FIELD_LABELS: Record<DraftField, string> = {
+  price: 'Precio de compraventa',
+  region: 'Comunidad autónoma',
+  itpPercent: 'ITP (Impuesto de Transmisiones)',
+  notaryFees: 'Gastos de notaría',
+  registryFees: 'Gastos de registro',
+  renovation: 'Gastos de reforma',
+  agencyFee: 'Comisión de agencia',
+  managementFee: 'Gastos de gestoría',
+  appraisalFee: 'Gastos de tasación',
+  openingFeePaidByBank: 'Comisión de apertura pagada por el banco',
+  openingFee: 'Comisión de apertura',
+  monthlyRent: 'Renta mensual',
+  community: 'Comunidad',
+  maintenance: 'Mantenimiento',
+  homeInsurance: 'Seguro de hogar',
+  lifeInsurance: 'Seguro de vida (hipoteca)',
+  defaultInsurance: 'Seguro de impago',
+  ibi: 'IBI',
+  vacancy: 'Periodos vacantes',
+  grossSalary: 'Salario bruto anual',
+  financedPercent: 'Porcentaje de financiación',
+  termYears: 'Plazo',
+  rateType: 'Tipo de hipoteca',
+  fixedRatePercent: 'Tipo de interés fijo (TIN)',
+  spreadPercent: 'Diferencial',
+  euriborPercent: 'Euríbor',
+};
