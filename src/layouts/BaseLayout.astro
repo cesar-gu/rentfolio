@@ -5,6 +5,7 @@ import { ClientRouter } from 'astro:transitions';
 import Footer from '@/components/astro/Footer.astro';
 import Header from '@/components/astro/Header.astro';
 import JsonLd from '@/components/astro/JsonLd.astro';
+import PwaManager from '@/components/astro/PwaManager.astro';
 import Seo, { type SeoProps } from '@/components/astro/Seo.astro';
 import { SITE, SOCIAL_LINKS, withBase } from '@/lib/site';
 import { THEME_STORAGE_KEY } from '@/lib/theme';
@@ -87,10 +88,19 @@ const jsonLd = [
 <html lang={SITE.lang}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- viewport-fit=cover: lets the layout use the safe areas (notch, home indicator) on iOS. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="generator" content={Astro.generator} />
     <meta name="google-site-verification" content="XnaifBXWdkpbhO3Q4HGK0R6nkIV5nM4-Yxdln5NWb9Q" />
-    <script is:inline define:vars={{ key: THEME_STORAGE_KEY }}>
+    <Seo {...seo} />
+    <script
+      is:inline
+      define:vars={{
+        key: THEME_STORAGE_KEY,
+        lightColor: SITE.themeColor,
+        darkColor: SITE.themeColorDark,
+      }}
+    >
       // Apply the theme before painting to avoid flashes (FOUC).
       const applyStoredTheme = () => {
         let stored = null;
@@ -104,12 +114,15 @@ const jsonLd = [
           : matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.classList.toggle('dark', dark);
         document.documentElement.classList.add('js');
+        // Keep the browser / installed app status bar in sync with the chosen theme.
+        document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+          meta.setAttribute('content', dark ? darkColor : lightColor);
+        });
       };
       applyStoredTheme();
       document.addEventListener('astro:after-swap', applyStoredTheme);
     </script>
     <link rel="preload" href={interWoff2} as="font" type="font/woff2" crossorigin />
-    <Seo {...seo} />
     <JsonLd data={jsonLd} />
     <ClientRouter />
   </head>
@@ -124,6 +137,7 @@ const jsonLd = [
       <slot />
     </main>
     <Footer />
+    <PwaManager />
 
     <script>
       // Reveal-on-scroll animation for elements with [data-reveal].
